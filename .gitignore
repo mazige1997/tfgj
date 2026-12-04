@@ -1,0 +1,17 @@
+# Gradle / Android
+.gradle/
+local.properties
+build/
+app/build/
+.idea/
+*.iml
+
+# Rust
+rust/target/
+
+# cargo-ndk output (generated in CI)
+app/src/main/jniLibs/
+
+# OS
+.DS_Store
+Thumbs.db
