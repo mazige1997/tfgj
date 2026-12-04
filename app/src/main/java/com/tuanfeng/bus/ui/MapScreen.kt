@@ -165,7 +165,7 @@ private fun RouteCanvas(data: MapData) {
             val path = Path().apply {
                 data.polyline.forEachIndexed { i, p ->
                     val o = offset(p.lat, p.lng)
-                    if (i == 0) moveTo(o) else lineTo(o)
+                    if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y)
                 }
             }
             drawPath(

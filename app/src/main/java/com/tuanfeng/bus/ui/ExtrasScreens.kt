@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Walk
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -88,7 +88,7 @@ fun PlanDetailScreen(navController: NavHostController, index: Int) {
                             Text("${seg.distance} 米 · ${seg.duration} 分钟", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Icon(
-                            if (seg.type == "bus") Icons.Filled.DirectionsBus else Icons.Filled.Walk,
+                            if (seg.type == "bus") Icons.Filled.DirectionsBus else Icons.Filled.DirectionsWalk,
                             null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

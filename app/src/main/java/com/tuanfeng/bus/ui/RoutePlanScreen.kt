@@ -4,6 +4,7 @@ package com.tuanfeng.bus.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MapPin
+import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -105,7 +106,7 @@ fun RoutePlanScreen(navController: NavHostController) {
                     value = end,
                     onValueChange = { end = it },
                     label = { Text("终点") },
-                    leadingIcon = { Icon(Icons.Filled.MapPin, null) },
+                    leadingIcon = { Icon(Icons.Filled.PinDrop, null) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
