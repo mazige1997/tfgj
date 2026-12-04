@@ -114,13 +114,14 @@ jobs:
           files: app/build/outputs/apk/release/*.apk
           generate_release_notes: true
 
-      # 日常构建更新 latest 预发布，始终提供最新可安装 APK
+      # 日常构建更新 latest Release，始终提供最新可安装 APK
       - name: Publish rolling latest release
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: 最新构建 (Latest Build)
-          prerelease: true
+          prerelease: false
           files: app/build/outputs/apk/release/*.apk
-          make_latest: false
+          overwrite_files: true
+          make_latest: true

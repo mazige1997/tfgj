@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.tuanfeng.bus.core.LocalLocationController
 import com.tuanfeng.bus.data.Announcement
 import com.tuanfeng.bus.data.Repository
 import com.tuanfeng.bus.data.RouteItem
@@ -57,12 +59,19 @@ private const val DEFAULT_LAT = 30.643225
 
 @Composable
 fun HomeScreen(navController: NavHostController) {
+    val location = LocalLocationController.current
     var nearby by remember { mutableStateOf<List<RouteItem>>(emptyList()) }
     var notices by remember { mutableStateOf<List<Announcement>>(emptyList()) }
     var favorites by remember { mutableStateOf(Store.favorites()) }
+    val userLocation = location.location
 
+    LaunchedEffect(userLocation) {
+        nearby = Repository.nearby(
+            userLocation?.longitude ?: DEFAULT_LNG,
+            userLocation?.latitude ?: DEFAULT_LAT,
+        )
+    }
     LaunchedEffect(Unit) {
-        nearby = Repository.nearby(DEFAULT_LNG, DEFAULT_LAT)
         notices = Repository.announcements()
         favorites = Store.favorites()
     }
@@ -76,6 +85,9 @@ fun HomeScreen(navController: NavHostController) {
                 }
             },
             actions = {
+                IconButton(onClick = { location.requestLocation() }) {
+                    Icon(Icons.Filled.MyLocation, "我的位置")
+                }
                 IconButton(onClick = { navController.navigate("news") }) {
                     Icon(Icons.Filled.Article, "公交资讯")
                 }
@@ -108,7 +120,11 @@ fun HomeScreen(navController: NavHostController) {
                 }
                 HeroCard(
                     title = "出行从这里开始",
-                    subtitle = "附近 ${nearby.size} 条线路 · 实时到站随时查",
+                    subtitle = if (location.isLocating) {
+                        "正在定位我的位置…"
+                    } else {
+                        "附近 ${nearby.size} 条线路 · 实时到站随时查"
+                    },
                     chips = listOf("团风县", "实时公交", "绿色出行"),
                 ) {
                     Button(

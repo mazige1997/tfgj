@@ -21,11 +21,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,23 +44,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.tuanfeng.bus.core.LocalLocationController
 import com.tuanfeng.bus.data.Repository
 import com.tuanfeng.bus.data.TaxiInfo
 import com.tuanfeng.bus.data.TravelPlan
 
 @Composable
 fun RoutePlanScreen(navController: NavHostController) {
+    val location = LocalLocationController.current
     var start by remember { mutableStateOf("我的位置") }
+    var startPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var end by remember { mutableStateOf("") }
     var plans by remember { mutableStateOf<List<TravelPlan>>(emptyList()) }
     var taxi by remember { mutableStateOf(TaxiInfo("--", "--")) }
     var searched by remember { mutableStateOf(false) }
+    val userLocation = location.location
+
+    LaunchedEffect(userLocation) {
+        if (userLocation != null) {
+            startPoint = userLocation.latitude to userLocation.longitude
+            start = "我的位置（%.4f, %.4f）".format(userLocation.latitude, userLocation.longitude)
+        }
+    }
 
     fun doSearch() {
         val target = end.ifBlank { "县政府" }
         end = target
         plans = Repository.plans()
-        taxi = Repository.taxi(30.643225, 114.872364, 30.6482, 114.8784)
+        taxi = Repository.taxi(
+            startPoint?.first ?: 30.643225,
+            startPoint?.second ?: 114.872364,
+            30.6482,
+            114.8784,
+        )
         searched = true
     }
 
@@ -83,6 +102,15 @@ fun RoutePlanScreen(navController: NavHostController) {
                     onValueChange = { start = it },
                     label = { Text("起点") },
                     leadingIcon = { Icon(Icons.Filled.LocationOn, null) },
+                    trailingIcon = {
+                        IconButton(onClick = { location.requestLocation() }) {
+                            if (location.isLocating) {
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Filled.MyLocation, "使用我的位置")
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )

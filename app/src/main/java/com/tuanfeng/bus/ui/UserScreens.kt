@@ -2,6 +2,7 @@
 
 package com.tuanfeng.bus.ui
 
+import android.location.Location
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.tuanfeng.bus.core.LocalLocationController
 import com.tuanfeng.bus.data.GeoPoint
 import com.tuanfeng.bus.data.Repository
 import com.tuanfeng.bus.data.RouteItem
@@ -58,6 +61,7 @@ import kotlin.math.max
 
 @Composable
 fun UserScreen(navController: NavHostController) {
+    val location = LocalLocationController.current
     var favCount by remember { mutableIntStateOf(Store.favorites().size) }
     var historyCount by remember { mutableIntStateOf(Store.history().size) }
 
@@ -97,6 +101,11 @@ fun UserScreen(navController: NavHostController) {
                 SectionTitle(title = "常用功能")
             }
             item {
+                SettingsItem(
+                    Icons.Filled.MyLocation,
+                    "我的位置",
+                    if (location.permissionGranted) "已授权 · 点击更新位置" else "点击申请定位权限",
+                ) { location.requestLocation() }
                 SettingsItem(Icons.Filled.Favorite, "我的收藏", "$favCount 条") { navController.navigate("favorites") }
                 SettingsItem(Icons.Filled.History, "浏览历史", "$historyCount 条") { navController.navigate("history") }
                 SettingsItem(Icons.Filled.Map, "站点地图", "查看附近站点") { navController.navigate("stationMap") }
@@ -277,11 +286,18 @@ fun LineListScreen(navController: NavHostController, station: String) {
 @Composable
 fun StationMapScreen(navController: NavHostController) {
     val stops = remember { Repository.stopList("") }
+    val location = LocalLocationController.current
+    val userLocation = location.location
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("站点地图") },
             navigationIcon = {
                 IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Filled.ArrowBack, "返回") }
+            },
+            actions = {
+                IconButton(onClick = { location.requestLocation() }) {
+                    Icon(Icons.Filled.MyLocation, "我的位置")
+                }
             },
         )
         LazyColumn(
@@ -297,7 +313,7 @@ fun StationMapScreen(navController: NavHostController) {
                         Modifier.fillMaxWidth().height(280.dp).padding(12.dp).clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
-                        StationCanvas(stops)
+                        StationCanvas(stops, userLocation)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -323,39 +339,43 @@ fun StationMapScreen(navController: NavHostController) {
 }
 
 @Composable
-private fun StationCanvas(stops: List<RouteItem>) {
+private fun StationCanvas(stops: List<RouteItem>, userLocation: Location?) {
     val dotColor = MaterialTheme.colorScheme.primary
+    val meColor = MaterialTheme.colorScheme.error
     Canvas(Modifier.fillMaxSize()) {
-        if (stops.isEmpty()) return@Canvas
-        val points = stops.map { GeoPoint(it.lat, it.lng) }
+        val stopPoints = stops.map { GeoPoint(it.lat, it.lng) }
+        val allPoints = stopPoints + listOfNotNull(userLocation?.let { GeoPoint(it.latitude, it.longitude) })
+        if (allPoints.isEmpty()) return@Canvas
         val pad = 36f
-        val minLng = points.minOf { it.lng }
-        val maxLng = points.maxOf { it.lng }
-        val minLat = points.minOf { it.lat }
-        val maxLat = points.maxOf { it.lat }
+        val minLng = allPoints.minOf { it.lng }
+        val maxLng = allPoints.maxOf { it.lng }
+        val minLat = allPoints.minOf { it.lat }
+        val maxLat = allPoints.maxOf { it.lat }
         val lngSpan = max(maxLng - minLng, 0.0001)
         val latSpan = max(maxLat - minLat, 0.0001)
         val w = size.width - pad * 2
         val h = size.height - pad * 2
-        points.forEachIndexed { i, p ->
-            val o = Offset(
-                x = pad + ((p.lng - minLng) / lngSpan * w).toFloat(),
-                y = pad + ((maxLat - p.lat) / latSpan * h).toFloat(),
-            )
+        fun offset(p: GeoPoint) = Offset(
+            x = pad + ((p.lng - minLng) / lngSpan * w).toFloat(),
+            y = pad + ((maxLat - p.lat) / latSpan * h).toFloat(),
+        )
+        stopPoints.forEachIndexed { i, p ->
+            val o = offset(p)
             if (i > 0) {
-                val prev = points[i - 1]
                 drawLine(
                     color = dotColor.copy(alpha = 0.25f),
-                    start = Offset(
-                        x = pad + ((prev.lng - minLng) / lngSpan * w).toFloat(),
-                        y = pad + ((maxLat - prev.lat) / latSpan * h).toFloat(),
-                    ),
+                    start = offset(stopPoints[i - 1]),
                     end = o,
                     strokeWidth = 2.dp.toPx(),
                 )
             }
             drawCircle(Color.White, 8.dp.toPx(), o)
             drawCircle(dotColor, 6.dp.toPx(), o)
+        }
+        if (userLocation != null) {
+            val o = offset(GeoPoint(userLocation.latitude, userLocation.longitude))
+            drawCircle(Color.White, 11.dp.toPx(), o)
+            drawCircle(meColor, 7.dp.toPx(), o)
         }
     }
 }

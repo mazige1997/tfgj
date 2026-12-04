@@ -2,6 +2,7 @@
 
 package com.tuanfeng.bus.ui
 
+import android.location.Location
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.tuanfeng.bus.core.LocalLocationController
 import com.tuanfeng.bus.data.GeoPoint
 import com.tuanfeng.bus.data.MapData
 import com.tuanfeng.bus.data.Repository
@@ -61,6 +64,8 @@ fun MapScreen(
 ) {
     var mapData by remember { mutableStateOf(MapData(emptyList(), emptyList())) }
     val detail = remember(routeId) { Repository.routeDetail(routeId) }
+    val location = LocalLocationController.current
+    val userLocation = location.location
 
     LaunchedEffect(routeId) {
         while (true) {
@@ -79,6 +84,11 @@ fun MapScreen(
             },
             navigationIcon = {
                 IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.Filled.ArrowBack, "返回") }
+            },
+            actions = {
+                IconButton(onClick = { location.requestLocation() }) {
+                    Icon(Icons.Filled.MyLocation, "我的位置")
+                }
             },
         )
 
@@ -99,7 +109,7 @@ fun MapScreen(
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                     ) {
-                        RouteCanvas(mapData)
+                        RouteCanvas(mapData, userLocation)
                     }
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         LegendDot(MaterialTheme.colorScheme.primary)
@@ -109,6 +119,12 @@ fun MapScreen(
                         LegendDot(MaterialTheme.colorScheme.tertiary)
                         Spacer(Modifier.width(6.dp))
                         Text("实时车辆", style = MaterialTheme.typography.bodySmall)
+                        if (userLocation != null) {
+                            Spacer(Modifier.width(18.dp))
+                            LegendDot(MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.width(6.dp))
+                            Text("我的位置", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -139,12 +155,14 @@ private fun LegendDot(color: Color) {
 }
 
 @Composable
-private fun RouteCanvas(data: MapData) {
+private fun RouteCanvas(data: MapData, userLocation: Location?) {
     val lineColor = MaterialTheme.colorScheme.primary
     val stopColor = MaterialTheme.colorScheme.primary
     val busColor = MaterialTheme.colorScheme.tertiary
+    val meColor = MaterialTheme.colorScheme.error
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val points = data.polyline + data.markers.map { GeoPoint(it.lat, it.lng) }
+        val points = data.polyline + data.markers.map { GeoPoint(it.lat, it.lng) } +
+            listOfNotNull(userLocation?.let { GeoPoint(it.latitude, it.longitude) })
         if (points.isEmpty()) return@Canvas
         val pad = 36f
         val minLng = points.minOf { it.lng }
@@ -183,6 +201,11 @@ private fun RouteCanvas(data: MapData) {
                 drawCircle(color = Color.White, radius = 8.dp.toPx(), center = o)
                 drawCircle(color = stopColor, radius = 6.dp.toPx(), center = o)
             }
+        }
+        if (userLocation != null) {
+            val o = offset(userLocation.latitude, userLocation.longitude)
+            drawCircle(color = Color.White, radius = 11.dp.toPx(), center = o)
+            drawCircle(color = meColor, radius = 7.dp.toPx(), center = o)
         }
     }
 }

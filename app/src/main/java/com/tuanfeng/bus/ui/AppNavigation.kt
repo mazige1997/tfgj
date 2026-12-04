@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.tuanfeng.bus.core.LocalLocationController
+import com.tuanfeng.bus.core.rememberLocationController
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -42,7 +45,9 @@ private val tabs = listOf(
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "home") {
+    val locationController = rememberLocationController()
+    CompositionLocalProvider(LocalLocationController provides locationController) {
+        NavHost(navController = navController, startDestination = "home") {
         composable("home") { MainScaffold(navController, "home") { HomeScreen(navController) } }
         composable("realtime") { MainScaffold(navController, "realtime") { RealtimeScreen(navController) } }
         composable("plan") { MainScaffold(navController, "plan") { RoutePlanScreen(navController) } }
@@ -107,6 +112,7 @@ fun AppNavHost() {
                 stopId = entry.arguments?.getString("stopId").orEmpty(),
                 sequence = entry.arguments?.getInt("sequence") ?: 1,
             )
+        }
         }
     }
 }
